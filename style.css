@@ -4359,3 +4359,376 @@ input[type="tel"] {
         font-size: 1.8rem;
     }
 }
+/* FIX: поле цены в пассажирской форме */
+.price-input-group,
+.price-input-group * {
+  pointer-events: auto;
+}
+
+.price-input-group .currency,
+.price-input-group .required-badge,
+.price-input-group i {
+  pointer-events: none;
+}
+
+#offer-price {
+  position: relative;
+  z-index: 5;
+  cursor: text;
+}
+
+/* =========================================
+   UI FIXES: passenger / active order
+   ========================================= */
+
+.section-content,
+.passenger-content,
+.order-form,
+.active-order-card,
+.order-card,
+.driver-card {
+  box-sizing: border-box;
+}
+
+#content-container {
+  min-height: auto !important;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.section-header h2,
+.section-title {
+  margin: 0;
+  line-height: 1.15;
+}
+
+.back-btn {
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  cursor: pointer;
+}
+
+/* форма нового заказа */
+.order-form,
+.passenger-form,
+.form-card {
+  background: #fff;
+  border-radius: 24px;
+  padding: 18px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+}
+
+.form-group,
+.input-group {
+  margin-bottom: 14px;
+}
+
+.input-group {
+  position: relative;
+}
+
+.input-group input,
+.input-group textarea,
+.input-group select,
+#from,
+#to,
+#phone,
+#offer-price {
+  width: 100%;
+  min-height: 54px;
+  border: 1px solid #dbe3ef;
+  background: #fff;
+  border-radius: 16px;
+  padding: 0 16px 0 46px;
+  font-size: 17px;
+  color: #1f2937;
+  outline: none;
+  box-shadow: none;
+}
+
+#offer-price {
+  padding-left: 16px;
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: 0.2px;
+}
+
+.input-group input::placeholder,
+#from::placeholder,
+#to::placeholder,
+#phone::placeholder,
+#offer-price::placeholder {
+  color: #97a3b6;
+  opacity: 1;
+}
+
+.input-group input:focus,
+#from:focus,
+#to:focus,
+#phone:focus,
+#offer-price:focus {
+  border-color: #4a7dff;
+  box-shadow: 0 0 0 4px rgba(74, 125, 255, 0.12);
+}
+
+.input-group i,
+.input-icon {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #6b7280;
+  pointer-events: none;
+}
+
+.required-badge,
+.required-label {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  line-height: 1;
+  color: #ff6b6b;
+  background: #fff1f1;
+  border-radius: 999px;
+  padding: 6px 8px;
+  pointer-events: none;
+}
+
+.options-card,
+.options-block {
+  background: #fff;
+  border: 1px solid #e8eef7;
+  border-radius: 20px;
+  padding: 8px 0;
+  margin-bottom: 16px;
+}
+
+.option-toggle,
+.option-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
+  padding: 0 16px;
+  cursor: pointer;
+}
+
+.option-toggle + .option-toggle,
+.option-item + .option-item {
+  border-top: 1px solid #edf2f8;
+}
+
+.option-toggle i,
+.option-item i {
+  color: #4a7dff;
+  font-size: 20px;
+}
+
+.price-input-group {
+  position: relative;
+  margin-bottom: 12px;
+}
+
+.price-hint,
+.similar-price-hint {
+  border-left: 4px solid #4a7dff;
+  background: #eef4ff;
+  color: #50627a;
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  margin-top: 10px;
+}
+
+.price-hint strong,
+.similar-price-hint strong {
+  color: #2563eb;
+}
+
+.publish-btn,
+#publish-order-btn {
+  width: 100%;
+  min-height: 56px;
+  border: none;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 12px 24px rgba(37, 99, 235, 0.22);
+}
+
+.publish-btn:disabled,
+#publish-order-btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* активный заказ */
+#active-order,
+.active-order-card {
+  background: #fff;
+  border-radius: 24px;
+  padding: 18px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+  margin-bottom: 16px;
+}
+
+.active-order-card .driver-header,
+#active-order .driver-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.active-order-card .driver-avatar,
+#active-order .driver-avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  flex: 0 0 72px;
+  object-fit: cover;
+}
+
+.active-order-card .driver-meta,
+#active-order .driver-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.active-order-card .driver-meta h3,
+#active-order .driver-meta h3 {
+  margin: 0 0 8px 0;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.active-order-card .driver-meta .sub,
+#active-order .driver-meta .sub {
+  color: #7b8798;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.status-badge.waiting {
+  background: #fff7e8;
+  color: #d97706;
+}
+
+.status-badge.success {
+  background: #eafbf1;
+  color: #16a34a;
+}
+
+.order-route {
+  background: #f8fafc;
+  border-radius: 18px;
+  padding: 14px;
+  margin: 14px 0;
+}
+
+.order-route .route-point {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.order-route .route-point + .route-point {
+  margin-top: 12px;
+}
+
+.order-route .route-label {
+  min-width: 26px;
+  color: #64748b;
+  font-weight: 700;
+}
+
+.order-extra {
+  background: #f8fafc;
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin-top: 12px;
+  color: #334155;
+}
+
+.order-price {
+  text-align: center;
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 800;
+  color: #10b981;
+  margin: 18px 0 6px;
+}
+
+.order-price small {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.order-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.order-actions button {
+  flex: 1;
+  min-height: 48px;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+/* убираем лишнюю пустоту */
+#active-order .spacer,
+.active-order-card .spacer,
+.empty-gap {
+  display: none !important;
+}
+
+/* мобильная плотность */
+@media (max-width: 480px) {
+  .order-form,
+  .passenger-form,
+  .form-card,
+  #active-order,
+  .active-order-card {
+    border-radius: 20px;
+    padding: 14px;
+  }
+
+  .section-header h2,
+  .section-title {
+    font-size: 18px;
+  }
+
+  .order-price {
+    font-size: 38px;
+  }
+}

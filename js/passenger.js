@@ -1,556 +1,305 @@
 // ==============================================
-// МОДУЛЬ ПАССАЖИРА
+// МОДУЛЬ ПАССАЖИРА — ТОЛЬКО ЧЕРЕЗ BACKEND
 // ==============================================
-
 const Passenger = {
-    // Таймер заказа
-    orderTimer: null,
-    timerSeconds: 0,
-    
-    // Текущий заказ
-    currentOrder: null,
+  currentOrder: null,
+  orderTimer: null,
 
-    // Загрузка модуля
-    load: function() {
-        App.loadComponent('passenger', () => {
-            this.init();
-            App.currentSection = 'passenger';
-        });
-    },
+  load: function() {
+    App.loadComponent('passenger', () => {
+      this.init();
+      App.currentSection = 'passenger';
+    });
+  },
 
-    // Инициализация модуля
-    init: function() {
-        this.loadQuickAddresses();
-        this.initEvents();
-        this.initPhoneMask();
-        this.loadActiveOrder();
-    },
+  init: function() {
+    this.initEvents();
+    this.initPhoneMask();
+    this.initPriceInput();
+    this.loadActiveOrder();
+    this.prefillPhone();
+  },
 
-    // Загрузка быстрых адресов
-    loadQuickAddresses: function() {
-        // Можно загружать из localStorage или с сервера
-        const quickAddresses = Helpers.loadFromStorage('quickAddresses') || {
-            home: { from: 'ул. Ленина, 15', to: '' },
-            work: { from: 'ул. Пушкина, 42', to: '' },
-            airport: { from: '', to: 'Аэропорт Енакиево' }
-        };
-        
-        this.quickAddresses = quickAddresses;
-    },
+  initEvents: function() {
+    // Быстрые адреса отключаем, чтобы не было заглушек
+    document.querySelectorAll('.quick-address').forEach(address => {
+      address.style.display = 'none';
+    });
 
-    // Сохранение быстрых адресов
-    saveQuickAddresses: function() {
-        Helpers.saveToStorage('quickAddresses', this.quickAddresses);
-    },
+    // Переключатели опций
+    document.querySelectorAll('.option-toggle').forEach(toggle => {
+      toggle.addEventListener('click', (e) => {
+        const option = e.currentTarget.dataset.option;
+        if (!option) return;
 
-    // Инициализация событий
-    initEvents: function() {
-        // Быстрые адреса
-        document.querySelectorAll('.quick-address').forEach(address => {
-            address.addEventListener('click', (e) => {
-                const type = e.currentTarget.dataset.type;
-                if (type) {
-                    this.setQuickAddress(type);
-                }
-            });
-        });
-
-        // Переключатели опций
-        document.querySelectorAll('.option-toggle').forEach(toggle => {
-            toggle.addEventListener('click', (e) => {
-                const option = e.currentTarget.dataset.option;
-                if (option) {
-                    this.toggleOption(option);
-                }
-            });
-        });
-
-        // Кнопка публикации заказа
-        const publishBtn = document.getElementById('publish-order-btn');
-        if (publishBtn) {
-            publishBtn.addEventListener('click', () => this.publishOrder());
+        const checkbox = document.getElementById(`${option}-toggle`);
+        if (checkbox) {
+          checkbox.checked = !checkbox.checked;
         }
-
-        // Кнопка изменения цены
-        const changePriceBtn = document.getElementById('change-price-btn');
-        if (changePriceBtn) {
-            changePriceBtn.addEventListener('click', () => this.openPriceModal());
-        }
-
-        // Обработка изменения цены в модальном окне
-        const priceSlider = document.getElementById('price-slider');
-        if (priceSlider) {
-            priceSlider.addEventListener('input', (e) => {
-                document.getElementById('slider-value').textContent = e.target.value + ' ₽';
-            });
-        }
-
-        // Сохранение новой цены
-        const savePriceBtn = document.getElementById('save-price-btn');
-        if (savePriceBtn) {
-            savePriceBtn.addEventListener('click', () => this.saveNewPrice());
-        }
-
-        // Валидация телефона при вводе
-        const phoneInput = document.getElementById('phone');
-        if (phoneInput) {
-            phoneInput.addEventListener('input', (e) => {
-                this.formatPhoneInput(e.target);
-            });
-        }
-
-        // Валидация цены при вводе
-        const priceInput = document.getElementById('offer-price');
-        if (priceInput) {
-            priceInput.addEventListener('input', (e) => {
-                this.formatPriceInput(e.target);
-            });
-        }
-
-        // Сохранение адресов при изменении
-        const fromInput = document.getElementById('from');
-        const toInput = document.getElementById('to');
-        
-        if (fromInput) {
-            fromInput.addEventListener('blur', () => {
-                this.saveRecentAddress('from', fromInput.value);
-            });
-        }
-        
-        if (toInput) {
-            toInput.addEventListener('blur', () => {
-                this.saveRecentAddress('to', toInput.value);
-            });
-        }
-    },
-
-    // Инициализация маски телефона
-    initPhoneMask: function() {
-        const phoneInput = document.getElementById('phone');
-        if (phoneInput) {
-            phoneInput.addEventListener('input', function(e) {
-                let value = e.target.value.replace(/\D/g, '');
-                
-                if (value.length > 0) {
-                    // Формат: +7 (XXX) XXX-XX-XX
-                    let formatted = '+7';
-                    if (value.length > 1) {
-                        formatted += ' (' + value.substring(1, 4);
-                    }
-                    if (value.length >= 4) {
-                        formatted += ') ' + value.substring(4, 7);
-                    }
-                    if (value.length >= 7) {
-                        formatted += '-' + value.substring(7, 9);
-                    }
-                    if (value.length >= 9) {
-                        formatted += '-' + value.substring(9, 11);
-                    }
-                    
-                    e.target.value = formatted;
-                }
-            });
-        }
-    },
-
-    // Форматирование ввода телефона
-    formatPhoneInput: function(input) {
-        input.value = input.value.replace(/[^\d\s()+-]/g, '');
-    },
-
-    // Форматирование ввода цены
-    formatPriceInput: function(input) {
-        input.value = input.value.replace(/\D/g, '');
-        
-        // Добавляем разделители тысяч при вводе
-        if (input.value.length > 3) {
-            const value = parseInt(input.value);
-            input.value = value.toLocaleString('ru-RU');
-        }
-    },
-
-    // Установка быстрого адреса
-    setQuickAddress: function(type) {
-        const address = this.quickAddresses[type];
-        if (!address) return;
-
-        const fromInput = document.getElementById('from');
-        const toInput = document.getElementById('to');
-
-        if (address.from && fromInput) {
-            fromInput.value = address.from;
-            fromInput.focus();
-        }
-        
-        if (address.to && toInput) {
-            toInput.value = address.to;
-            toInput.focus();
-        }
-
-        // Показываем уведомление
-        const addressNames = {
-            'home': 'Домой',
-            'work': 'На работу',
-            'airport': 'В аэропорт'
-        };
-        
-        App.showNotification(`Адрес "${addressNames[type]}" установлен`, 'success');
-    },
-
-    // Переключение опции
-    toggleOption: function(option) {
-        const toggle = document.getElementById(`${option}-toggle`);
-        if (toggle) {
-            toggle.checked = !toggle.checked;
-            
-            // Анимация переключения
-            const toggleSwitch = toggle.parentElement;
-            toggleSwitch.classList.add('toggled');
-            setTimeout(() => {
-                toggleSwitch.classList.remove('toggled');
-            }, 300);
-            
-            App.showNotification(
-                `${option === 'child-seat' ? 'Детское кресло' : 'Багаж'} ${toggle.checked ? 'добавлено' : 'убрано'}`,
-                'info'
-            );
-        }
-    },
-
-    // Сохранение недавнего адреса
-    saveRecentAddress: function(type, value) {
-        if (!value || value.trim() === '') return;
-        
-        let recentAddresses = Helpers.loadFromStorage('recentAddresses') || { from: [], to: [] };
-        
-        // Добавляем адрес, если его еще нет
-        if (!recentAddresses[type].includes(value)) {
-            recentAddresses[type].unshift(value);
-            // Ограничиваем количество сохраненных адресов
-            if (recentAddresses[type].length > 5) {
-                recentAddresses[type].pop();
-            }
-            
-            Helpers.saveToStorage('recentAddresses', recentAddresses);
-        }
-    },
-
-    // Валидация формы
-    validateForm: function() {
-        const from = document.getElementById('from');
-        const to = document.getElementById('to');
-        const phone = document.getElementById('phone');
-        const price = document.getElementById('offer-price');
-
-        const validation = Helpers.validateRequiredFields([
-            { element: from, label: 'Откуда', value: from.value },
-            { element: to, label: 'Куда', value: to.value },
-            { element: phone, label: 'Телефон', value: phone.value },
-            { element: price, label: 'Цена', value: price.value }
-        ]);
-
-        if (!validation.valid) {
-            validation.field.focus();
-            return { valid: false, error: validation.message };
-        }
-
-        // Валидация телефона
-        if (!Helpers.validatePhoneNumber(phone.value)) {
-            phone.focus();
-            return { valid: false, error: 'Пожалуйста, введите корректный номер телефона' };
-        }
-
-        // Валидация цены
-        const priceValue = parseInt(price.value.replace(/\D/g, ''));
-        if (isNaN(priceValue) || priceValue < 100) {
-            price.focus();
-            return { valid: false, error: 'Минимальная цена - 100 ₽' };
-        }
-
-        if (priceValue > 10000) {
-            price.focus();
-            return { valid: false, error: 'Максимальная цена - 10 000 ₽' };
-        }
-
-        return { valid: true, data: { from: from.value, to: to.value, phone: phone.value, price: priceValue } };
-    },
+      });
+    });
 
     // Публикация заказа
-    publishOrder: function() {
-        const validation = this.validateForm();
-        if (!validation.valid) {
-            App.showNotification(validation.error, 'error');
-            return;
-        }
-
-        const data = validation.data;
-        const childSeat = document.getElementById('child-seat-toggle').checked;
-        const luggage = document.getElementById('luggage-toggle').checked;
-
-        // Создаем объект заказа
-        this.currentOrder = {
-            id: Helpers.generateId(),
-            from: data.from,
-            to: data.to,
-            phone: data.phone,
-            price: data.price,
-            childSeat: childSeat,
-            luggage: luggage,
-            status: 'waiting',
-            createdAt: new Date().toISOString(),
-            driver: null
-        };
-
-        // Сохраняем заказ
-        this.saveOrder(this.currentOrder);
-        
-        // Показываем активный заказ
-        this.showActiveOrder(this.currentOrder);
-        
-        // Запускаем таймер
-        this.startOrderTimer();
-        
-        App.showNotification('Заказ опубликован! Ожидайте откликов водителей.', 'success');
-    },
-
-    // Сохранение заказа
-    saveOrder: function(order) {
-        let orders = Helpers.loadFromStorage('passengerOrders') || [];
-        orders.push(order);
-        Helpers.saveToStorage('passengerOrders', orders);
-    },
-
-    // Показ активного заказа
-    showActiveOrder: function(order) {
-        const activeOrder = document.getElementById('active-order');
-        if (!activeOrder) return;
-
-        // Заполняем данные
-        document.getElementById('active-from').textContent = order.from;
-        document.getElementById('active-to').textContent = order.to;
-        document.getElementById('active-phone').textContent = Helpers.formatPhoneNumber(order.phone);
-        document.getElementById('active-price').textContent = Helpers.formatPrice(order.price);
-
-        // Детали заказа
-        let detailsHtml = '';
-        if (order.childSeat) {
-            detailsHtml += `<div class="detail-item">
-                <i class="fas fa-baby"></i>
-                <span>Детское кресло: <strong>Да</strong></span>
-            </div>`;
-        }
-        if (order.luggage) {
-            detailsHtml += `<div class="detail-item">
-                <i class="fas fa-suitcase"></i>
-                <span>Багаж: <strong>Да</strong></span>
-            </div>`;
-        }
-        
-        const orderDetails = document.getElementById('order-details');
-        if (orderDetails) {
-            orderDetails.innerHTML = detailsHtml;
-        }
-
-        // Показываем блок
-        activeOrder.classList.remove('hidden');
-        
-        // Скроллим к активному заказу
-        setTimeout(() => {
-            activeOrder.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }, 300);
-    },
-
-    // Запуск таймера заказа
-    startOrderTimer: function() {
-        this.timerSeconds = 0;
-        
-        if (this.orderTimer) {
-            clearInterval(this.orderTimer);
-        }
-        
-        this.orderTimer = setInterval(() => {
-            this.timerSeconds++;
-            this.updateTimerDisplay();
-        }, 1000);
-    },
-
-    // Обновление отображения таймера
-    updateTimerDisplay: function() {
-        const timerElement = document.getElementById('timer');
-        if (!timerElement) return;
-        
-        const minutes = Math.floor(this.timerSeconds / 60);
-        const seconds = this.timerSeconds % 60;
-        
-        timerElement.textContent = 
-            `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-    },
-
-    // Загрузка активного заказа
-    loadActiveOrder: function() {
-        const orders = Helpers.loadFromStorage('passengerOrders') || [];
-        const activeOrder = orders.find(order => order.status === 'waiting');
-        
-        if (activeOrder) {
-            this.currentOrder = activeOrder;
-            this.showActiveOrder(activeOrder);
-            this.startOrderTimer();
-            
-            // Восстанавливаем таймер
-            const timeDiff = Math.floor((Date.now() - new Date(activeOrder.createdAt).getTime()) / 1000);
-            this.timerSeconds = timeDiff;
-            this.updateTimerDisplay();
-        }
-    },
-
-    // Открытие модального окна цены
-    openPriceModal: function() {
-        if (!this.currentOrder) return;
-        
-        const modal = document.getElementById('price-modal');
-        if (!modal) return;
-        
-        const priceSlider = document.getElementById('price-slider');
-        const sliderValue = document.getElementById('slider-value');
-        
-        // Устанавливаем текущую цену
-        priceSlider.value = this.currentOrder.price;
-        sliderValue.textContent = Helpers.formatPrice(this.currentOrder.price);
-        
-        // Показываем модальное окно
-        modal.style.display = 'flex';
-    },
-
-    // Сохранение новой цены
-    saveNewPrice: function() {
-        const priceSlider = document.getElementById('price-slider');
-        if (!priceSlider || !this.currentOrder) return;
-        
-        const newPrice = parseInt(priceSlider.value);
-        
-        // Обновляем цену в текущем заказе
-        this.currentOrder.price = newPrice;
-        document.getElementById('active-price').textContent = Helpers.formatPrice(newPrice);
-        
-        // Обновляем в хранилище
-        let orders = Helpers.loadFromStorage('passengerOrders') || [];
-        const orderIndex = orders.findIndex(order => order.id === this.currentOrder.id);
-        if (orderIndex !== -1) {
-            orders[orderIndex].price = newPrice;
-            Helpers.saveToStorage('passengerOrders', orders);
-        }
-        
-        // Закрываем модальное окно
-        this.closePriceModal();
-        
-        App.showNotification(`Цена обновлена: ${Helpers.formatPrice(newPrice)}`, 'success');
-    },
-
-    // Закрытие модального окна цены
-    closePriceModal: function() {
-        const modal = document.getElementById('price-modal');
-        if (modal) {
-            modal.style.display = 'none';
-        }
-    },
-
-    // Отмена заказа
-    cancelOrder: function() {
-        if (!this.currentOrder) return;
-        
-        if (confirm('Вы уверены, что хотите отменить заказ?')) {
-            // Обновляем статус заказа
-            this.currentOrder.status = 'cancelled';
-            
-            // Обновляем в хранилище
-            let orders = Helpers.loadFromStorage('passengerOrders') || [];
-            const orderIndex = orders.findIndex(order => order.id === this.currentOrder.id);
-            if (orderIndex !== -1) {
-                orders[orderIndex].status = 'cancelled';
-                Helpers.saveToStorage('passengerOrders', orders);
-            }
-            
-            // Останавливаем таймер
-            if (this.orderTimer) {
-                clearInterval(this.orderTimer);
-                this.orderTimer = null;
-            }
-            
-            // Скрываем активный заказ
-            const activeOrder = document.getElementById('active-order');
-            if (activeOrder) {
-                activeOrder.classList.add('hidden');
-            }
-            
-            // Сбрасываем текущий заказ
-            this.currentOrder = null;
-            
-            App.showNotification('Заказ отменен', 'info');
-        }
-    },
-
-    // Принятие заказа водителем
-    acceptOrder: function(driverInfo) {
-        if (!this.currentOrder) return;
-        
-        this.currentOrder.status = 'accepted';
-        this.currentOrder.driver = driverInfo;
-        
-        // Обновляем в хранилище
-        let orders = Helpers.loadFromStorage('passengerOrders') || [];
-        const orderIndex = orders.findIndex(order => order.id === this.currentOrder.id);
-        if (orderIndex !== -1) {
-            orders[orderIndex].status = 'accepted';
-            orders[orderIndex].driver = driverInfo;
-            Helpers.saveToStorage('passengerOrders', orders);
-        }
-        
-        // Обновляем отображение
-        this.updateOrderStatus('accepted', driverInfo);
-        
-        App.showNotification(`Водитель ${driverInfo.name} принял ваш заказ!`, 'success');
-    },
-
-    // Обновление статуса заказа
-    updateOrderStatus: function(status, driverInfo = null) {
-        const statusBadge = document.getElementById('order-timer');
-        if (!statusBadge) return;
-        
-        const statusText = {
-            'waiting': 'Ожидает водителя',
-            'accepted': 'Водитель в пути',
-            'completed': 'Поездка завершена',
-            'cancelled': 'Заказ отменен'
-        };
-        
-        statusBadge.className = 'status-badge';
-        statusBadge.classList.add(status);
-        statusBadge.innerHTML = `${statusText[status]} • <span id="timer">${this.getTimerText()}</span>`;
-        
-        // Если есть водитель, показываем информацию
-        if (driverInfo && status === 'accepted') {
-            const driverName = document.getElementById('driver-name');
-            if (driverName) {
-                driverName.textContent = driverInfo.name;
-            }
-        }
-    },
-
-    // Получение текста таймера
-    getTimerText: function() {
-        const minutes = Math.floor(this.timerSeconds / 60);
-        const seconds = this.timerSeconds % 60;
-        return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-    },
-
-    // Очистка при разгрузке модуля
-    cleanup: function() {
-        if (this.orderTimer) {
-            clearInterval(this.orderTimer);
-            this.orderTimer = null;
-        }
+    const publishBtn = document.getElementById('publish-order-btn');
+    if (publishBtn) {
+      publishBtn.addEventListener('click', () => this.publishOrder());
     }
-};
 
-// Глобальная функция для загрузки модуля пассажира
-window.loadPassenger = () => Passenger.load();
+    // Кнопка изменения цены пока отключена
+    const changePriceBtn = document.getElementById('change-price-btn');
+    if (changePriceBtn) {
+      changePriceBtn.style.display = 'none';
+    }
+
+    // Кнопка отмены пока отключена
+    const cancelOrderBtn = document.getElementById('cancel-order-btn');
+    if (cancelOrderBtn) {
+      cancelOrderBtn.style.display = 'none';
+    }
+
+    // Модалка цены пока не используется
+    const priceModal = document.getElementById('price-modal');
+    if (priceModal) {
+      priceModal.style.display = 'none';
+    }
+  },
+
+  prefillPhone: async function() {
+    try {
+      const me = await window.API.getMe();
+      const phoneInput = document.getElementById('phone');
+      if (phoneInput && me?.phone) {
+        phoneInput.value = me.phone;
+      }
+    } catch (error) {
+      console.error('Не удалось подставить телефон:', error);
+    }
+  },
+
+  initPhoneMask: function() {
+    const phoneInput = document.getElementById('phone');
+    if (!phoneInput) return;
+
+    phoneInput.addEventListener('input', (e) => {
+      e.target.value = e.target.value.replace(/[^\d+\-\s()]/g, '');
+    });
+  },
+
+  initPriceInput: function() {
+    const priceInput = document.getElementById('offer-price');
+    const priceGroup = document.querySelector('.price-input-group');
+
+    if (!priceInput) return;
+
+    // Делаем поле точно кликабельным
+    priceInput.removeAttribute('readonly');
+    priceInput.disabled = false;
+    priceInput.style.pointerEvents = 'auto';
+    priceInput.style.position = 'relative';
+    priceInput.style.zIndex = '5';
+
+    if (priceGroup) {
+      priceGroup.style.pointerEvents = 'auto';
+      priceGroup.addEventListener('click', () => {
+        priceInput.focus();
+      });
+    }
+
+    // Ввод только цифр
+    priceInput.addEventListener('input', (e) => {
+      let value = e.target.value.replace(/\D/g, '');
+      if (value.length > 0) {
+        value = String(parseInt(value, 10));
+      }
+      e.target.value = value;
+    });
+
+    priceInput.addEventListener('focus', () => {
+      priceInput.style.borderColor = '#2563eb';
+    });
+
+    priceInput.addEventListener('blur', () => {
+      priceInput.style.borderColor = '';
+    });
+  },
+
+  validateForm: function() {
+    const from = document.getElementById('from');
+    const to = document.getElementById('to');
+    const phone = document.getElementById('phone');
+    const price = document.getElementById('offer-price');
+
+    if (!from || !from.value.trim()) {
+      from?.focus();
+      return { valid: false, error: 'Заполни поле "Откуда"' };
+    }
+
+    if (!to || !to.value.trim()) {
+      to?.focus();
+      return { valid: false, error: 'Заполни поле "Куда"' };
+    }
+
+    if (!phone || !phone.value.trim()) {
+      phone?.focus();
+      return { valid: false, error: 'Заполни телефон' };
+    }
+
+    if (!price || !price.value.trim()) {
+      price?.focus();
+      return { valid: false, error: 'Укажи цену' };
+    }
+
+    const priceValue = parseInt(price.value.replace(/\D/g, ''), 10);
+
+    if (Number.isNaN(priceValue)) {
+      price.focus();
+      return { valid: false, error: 'Цена указана неверно' };
+    }
+
+    if (priceValue < 100) {
+      price.focus();
+      return { valid: false, error: 'Минимальная цена — 100 ₽' };
+    }
+
+    if (priceValue > 100000) {
+      price.focus();
+      return { valid: false, error: 'Максимальная цена — 100000 ₽' };
+    }
+
+    return {
+      valid: true,
+      data: {
+        from: from.value.trim(),
+        to: to.value.trim(),
+        phone: phone.value.trim(),
+        price: priceValue
+      }
+    };
+  },
+
+  publishOrder: async function() {
+    const validation = this.validateForm();
+    if (!validation.valid) {
+      App.showNotification(validation.error);
+      return;
+    }
+
+    const publishBtn = document.getElementById('publish-order-btn');
+    const childSeat = !!document.getElementById('child-seat-toggle')?.checked;
+    const luggage = !!document.getElementById('luggage-toggle')?.checked;
+
+    try {
+      if (publishBtn) {
+        publishBtn.disabled = true;
+        publishBtn.textContent = 'Публикация...';
+      }
+
+      const created = await window.API.createOrder({
+        from_address: validation.data.from,
+        to_address: validation.data.to,
+        phone: validation.data.phone,
+        offered_price: validation.data.price,
+        child_seat: childSeat,
+        luggage: luggage
+      });
+
+      this.currentOrder = created;
+      this.showActiveOrder(created);
+
+      App.showNotification('Заказ успешно создан');
+    } catch (error) {
+      console.error('Ошибка создания заказа:', error);
+      App.showNotification(error.message || 'Не удалось создать заказ');
+    } finally {
+      if (publishBtn) {
+        publishBtn.disabled = false;
+        publishBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Опубликовать заказ';
+      }
+    }
+  },
+
+  loadActiveOrder: async function() {
+    try {
+      const orders = await window.API.getMyOrders();
+      const active = orders.find(order => order.status === 'new' || order.status === 'in_progress');
+
+      if (!active) {
+        const activeOrder = document.getElementById('active-order');
+        if (activeOrder) {
+          activeOrder.classList.add('hidden');
+        }
+        return;
+      }
+
+      this.currentOrder = active;
+      this.showActiveOrder(active);
+    } catch (error) {
+      console.error('Ошибка загрузки активного заказа:', error);
+    }
+  },
+
+  showActiveOrder: function(order) {
+    const activeOrder = document.getElementById('active-order');
+    if (!activeOrder) return;
+
+    const activeFrom = document.getElementById('active-from');
+    const activeTo = document.getElementById('active-to');
+    const activePhone = document.getElementById('active-phone');
+    const activePrice = document.getElementById('active-price');
+    const driverName = document.getElementById('driver-name');
+    const orderTimer = document.getElementById('order-timer');
+    const details = document.getElementById('order-details');
+
+    if (activeFrom) activeFrom.textContent = order.from_address || '';
+    if (activeTo) activeTo.textContent = order.to_address || '';
+    if (activePhone) activePhone.textContent = order.phone || '';
+    if (activePrice) activePrice.textContent = `${order.offered_price || 0} ₽`;
+
+    if (driverName) {
+      driverName.textContent = order.status === 'in_progress'
+        ? 'Заказ принят водителем'
+        : 'Ожидаем водителя';
+    }
+
+    if (orderTimer) {
+      orderTimer.className = 'status-badge waiting';
+      orderTimer.innerHTML = `${order.status === 'in_progress' ? 'В пути' : 'Ожидает водителя'} • <span id="timer">00:00</span>`;
+    }
+
+    if (details) {
+      let html = '';
+      if (order.child_seat) {
+        html += `<div>Детское кресло: Да</div>`;
+      }
+      if (order.luggage) {
+        html += `<div>Багаж: Да</div>`;
+      }
+      details.innerHTML = html;
+    }
+
+    activeOrder.classList.remove('hidden');
+    this.startOrderTimer(order.created_at);
+  },
+
+  startOrderTimer: function(createdAt) {
+    if (this.orderTimer) {
+      clearInterval(this.orderTimer);
+    }
+
+    const timer = document.getElementById('timer');
+    if (!timer) return;
+
+    const created = createdAt ? new Date(createdAt).getTime() : Date.now();
+
+    const updateTimer = () => {
+      const now = Date.now();
+      const diff = Math.max(0, Math.floor((now - created) / 1000));
+      const minutes = String(Math.floor(diff / 60)).padStart(2, '0');
+      const seconds = String(diff % 60).padStart(2, '0');
+      timer.textContent = `${minutes}:${seconds}`;
+    };
+
+    updateTimer();
+    this.orderTimer = setInterval(updateTimer, 1000);
+  }
+};
